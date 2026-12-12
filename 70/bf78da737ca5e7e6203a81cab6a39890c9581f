@@ -1,0 +1,29 @@
+tools/cleanup.sh
+  s_bbf4c6948132e2::t_72dcb7598687b5 6,9-12,28,31,34,46-50,74,77,79-81,86,88-89
+README.md
+  s_bbf4c6948132e2::t_16e72d1e48f87e 31-46
+tools/archive.sh
+  s_bbf4c6948132e2::t_1c110a4b74c5ea 41-43,56,61
+  s_bbf4c6948132e2::t_8ba394c13dc5ba 69
+  s_bbf4c6948132e2::t_ab035910973c9a 1-40,44-55,57-60,62-68,70-100
+.github/workflows/archive.yml
+  s_bbf4c6948132e2::t_12f0d06061e53c 1-47
+.github/workflows/cleanup.yml
+  s_bbf4c6948132e2::t_848c73325f438e 4-6,13,25,27-29,34,38,40-43,45,48-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70bf78da737ca5e7e6203a81cab6a39890c9581f",
+  "prompts": {},
+  "sessions": {
+    "s_bbf4c6948132e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ea1bd1f-6781-49e5-9cd7-840c1adcfac9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Rik Visser <rik@arakun.ai>"
+    }
+  }
+}
