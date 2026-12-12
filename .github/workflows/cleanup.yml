@@ -1,14 +1,16 @@
 name: Clean up old assets
 
 # Weekly, deletes upload folders older than 90 days that no open pull request
-# in ArakunHQ/arakun or ArakunHQ/arakun.dev links. See tools/cleanup.sh.
+# in ArakunHQ/arakun or ArakunHQ/arakun.dev links. They are archived to a
+# release first (archive.yml); nothing is deleted unless that succeeds.
+# See tools/cleanup.sh and tools/archive.sh.
 on:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Only list what would be deleted"
+        description: "Only list what would be archived and deleted"
         type: boolean
         default: true
 
@@ -20,22 +22,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  cleanup:
+  find:
     runs-on: ubuntu-latest
+    outputs:
+      folders: ${{ steps.find.outputs.folders }}
+      sha: ${{ steps.find.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Find old folders
+        id: find
         env:
           GH_TOKEN: ${{ github.token }}
           KEEP_DAYS: "90"
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
-          if [ "${{ github.event_name }}" = workflow_dispatch ] &&
-            [ "${{ inputs.dry_run }}" = true ]; then
-            tools/cleanup.sh
+          folders=$(tools/cleanup.sh --list | tr '\n' ' ' | sed 's/ *$//')
+          echo "sha=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: nothing is archived or deleted."
           else
-            tools/cleanup.sh --apply
+            echo "folders=$folders" >>"$GITHUB_OUTPUT"
           fi
+
+  archive:
+    needs: find
+    if: needs.find.outputs.folders != ''
+    uses: ./.github/workflows/archive.yml
+    with:
+      folders: ${{ needs.find.outputs.folders }}
+      ref: ${{ needs.find.outputs.sha }}
+
+  delete:
+    # Runs only when archive succeeded; a skipped or failed archive skips it.
+    needs: [find, archive]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Delete archived folders
+        env:
+          FOLDERS: ${{ needs.find.outputs.folders }}
+        run: |
+          read -ra folders <<<"$FOLDERS"
+          git rm -rq -- "${folders[@]}"
 
       - name: Commit and push
         run: |

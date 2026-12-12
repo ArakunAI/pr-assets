@@ -3,7 +3,12 @@
 # request in ArakunHQ/arakun or ArakunHQ/arakun.dev still links.
 #
 #   tools/cleanup.sh            # list what would go, change nothing
+#   tools/cleanup.sh --list     # print only their names, one per line
 #   tools/cleanup.sh --apply    # git rm those folders (the caller commits)
+#
+# The weekly workflow uses --list, archives the folders with tools/archive.sh
+# and only then deletes them. --apply skips the archive, so use it by hand
+# only when you do not need a copy.
 #
 # Only folders named by tools/pr-assets.sh count: they end in
 # -<UTC YYYYMMDDHHMMSS>-<process ID>, and that time is the folder's age.
@@ -20,11 +25,13 @@ KEEP_DAYS=${KEEP_DAYS:-90}
 SOURCE_REPOS=${SOURCE_REPOS:-"ArakunHQ/arakun ArakunHQ/arakun.dev"}
 
 apply=false
+list=false
 case "${1:-}" in
   --apply) apply=true ;;
+  --list) list=true ;;
   "") ;;
   *)
-    echo "usage: tools/cleanup.sh [--apply]" >&2
+    echo "usage: tools/cleanup.sh [--list | --apply]" >&2
     exit 2
     ;;
 esac
@@ -35,6 +42,11 @@ esac
 }
 
 cd "$(git rev-parse --show-toplevel)"
+
+# With --list, stdout carries only folder names; the report goes to stderr.
+say() {
+  if [ "$list" = true ]; then echo "$@" >&2; else echo "$@"; fi
+}
 
 # GNU date on the runner, BSD date on a Mac.
 cutoff=$(date -u -d "$KEEP_DAYS days ago" +%Y%m%d%H%M%S 2>/dev/null ||
@@ -59,16 +71,19 @@ for dir in */; do
   [[ $stamp < $cutoff ]] || continue
   if grep -qF -- "/$folder/" "$linked"; then
     kept_linked=$((kept_linked + 1))
-    echo "keep $folder (linked from an open pull request)"
+    say "keep $folder (linked from an open pull request)"
     continue
   fi
-  echo "remove $folder"
+  say "remove $folder"
   removed=$((removed + 1))
-  if [ "$apply" = true ]; then
+  if [ "$list" = true ]; then
+    echo "$folder"
+  elif [ "$apply" = true ]; then
     git rm -rq -- "$folder"
   fi
 done
 
-echo "cleanup: $removed folder(s) older than $KEEP_DAYS days to remove," \
+say "cleanup: $removed folder(s) older than $KEEP_DAYS days to remove," \
   "$kept_linked kept for open pull requests"
-[ "$apply" = true ] || echo "cleanup: dry run, pass --apply to delete"
+[ "$apply" = true ] || [ "$list" = true ] ||
+  echo "cleanup: dry run, pass --apply to delete"

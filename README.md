@@ -28,5 +28,21 @@ three older folders above are never deleted. To see what would go, run
 checked. Deleted files stay in git history, so the repository's clone size
 does not shrink.
 
+## Archive
+
+Before it deletes anything, the cleanup runs the `Archive assets` workflow. It
+packs the folders into a `.tar.gz` on a release named `archive-YYYY-MM-DD`,
+and the release notes list each folder. If that upload fails, nothing is
+deleted. To get a folder back, search the releases for its name, then:
+
+```sh
+gh release download archive-2026-12-14 -R ArakunHQ/pr-assets
+tar -xzf pr-assets-*.tar.gz ./<folder>
+```
+
+To keep a copy of specific folders without deleting them, start `Archive
+assets` by hand with their names (`dry_run` only builds the tarball), or run
+`tools/archive.sh <folder>...` locally.
+
 Screenshots are public: use made-up data, not real accounts, tokens, emails or
 home-directory paths.
